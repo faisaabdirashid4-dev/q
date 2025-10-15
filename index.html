@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="so">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dukaanka Casriga — User Dashboard Demo</title>
+
+  <!-- Font Awesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"/>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* --- Base / theme --- */
+    :root{
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --muted: #556070;
+      --accent: #0ea5a4;
+      --glass: rgba(255,255,255,0.6);
+      --radius: 14px;
+      --shadow: 0 8px 28px rgba(15,23,42,0.06);
+      --maxw: 1150px;
+    }
+    [data-theme="dark"]{
+      --bg: #071023;
+      --card: #0f1724;
+      --muted: #9aa9bf;
+      --accent: #22d3ee;
+      --glass: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg,var(--bg),#fff);
+      color:var(--muted);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      display:flex;
+      justify-content:center;
+      padding:28px;
+    }
+    .wrap{width:100%;max-width:var(--maxw)}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:18px;box-shadow:var(--shadow)}
+    .search{flex:1;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border-radius:12px;box-shadow:var(--shadow)}
+    .search input{border:0;background:transparent;outline:none;width:100%;font-size:14px;color:inherit}
+    .controls{display:flex;gap:8px;align-items:center}
+    button.icon{background:var(--card);border:0;padding:10px;border-radius:10px;box-shadow:var(--shadow);cursor:pointer}
+    /* layout */
+    .layout{display:grid;grid-template-columns:260px 1fr;gap:18px}
+    @media (max-width:980px){.layout{grid-template-columns:1fr}.sidebar{position:relative}}
+    /* sidebar */
+    .sidebar{background:var(--card);border-radius:12px;padding:16px;box-shadow:var(--shadow);height:fit-content}
+    .nav-item{display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;cursor:pointer}
+    .nav-item.active{background:linear-gradient(90deg,rgba(14,165,164,0.12),rgba(124,58,237,0.06))}
+    .nav-item i{width:20px;text-align:center}
+    /* main area */
+    main{min-height:60vh}
+    .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px}
+    .greeting{display:flex;align-items:center;gap:12px}
+    .avatar{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#ffd18a,#ff7ab6);display:flex;align-items:center;justify-content:center;color:#111;font-weight:800}
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+    .card{background:var(--card);padding:14px;border-radius:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px}
+    .card .k{font-size:12px;color:var(--muted)} .card .v{font-weight:800;font-size:20px;color:var(--accent)}
+    /* dashboard content */
+    .dashboard-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+    @media (max-width:980px){.dashboard-grid{grid-template-columns:1fr}}
+    .orders-list{display:flex;flex-direction:column;gap:10px}
+    .order{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;background:linear-gradient(180deg,var(--glass),transparent);box-shadow:inset 0 0 0 1px rgba(0,0,0,0.02)}
+    .small{font-size:13px;color:var(--muted)}
+    /* forms/modal */
+    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;padding:18px;z-index:60}
+    .modal{width:100%;max-width:520px;background:var(--card);padding:18px;border-radius:12px;box-shadow:var(--shadow)}
+    input, select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);background:transparent;margin-top:8px;outline:none}
+    label{font-size:13px;color:var(--muted)}
+    .muted{color:var(--muted);font-size:13px}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:0;background:var(--accent);color:white;cursor:pointer}
+    .link{background:none;border:0;color:var(--accent);cursor:pointer}
+    footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+    /* little animation */
+    .fade-in{animation:fadeIn .28s ease both}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">DC</div>
+        <div>
+          <div style="font-weight:800;color:var(--muted)">Dukaanka Casriga</div>
+          <div style="font-size:13px;color:var(--muted)">Skincare & Beauty — Demo</div>
+        </div>
+      </div>
+
+      <div class="search">
+        <i class="fa fa-search" style="opacity:.6"></i>
+        <input id="searchInput" placeholder="Raadi alaabta, tusaale: serum..." />
+      </div>
+
+      <div class="controls">
+        <button class="icon" id="themeToggle" title="Theme"><i class="fa fa-moon"></i></button>
+        <button class="icon" id="wishlistBtn" title="Wishlist"><i class="fa fa-heart"></i><span id="wishCount" style="margin-left:6px">0</span></button>
+        <button class="icon" id="cartBtn" title="Cart"><i class="fa fa-shopping-cart"></i><span id="cartCount" style="margin-left:6px">0</span></button>
+        <button class="icon" id="authBtn" title="Account"><i class="fa fa-user"></i></button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+          <div style="flex:1">
+            <div style="font-weight:800">Account</div>
+            <div id="sideEmail" class="muted" style="font-size:13px">Ku gal / isdiiwaangeli</div>
+          </div>
+          <div style="text-align:right">
+            <button class="link" id="signOutBtn" style="display:none">Sign out</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom:8px;font-size:13px;color:var(--muted)">Navigation</div>
+        <div id="navHome" class="nav-item active"><i class="fa fa-house"></i> Home</div>
+        <div id="navShop" class="nav-item"><i class="fa fa-bag-shopping"></i> Shop</div>
+        <div id="navDash" class="nav-item"><i class="fa fa-chart-simple"></i> Dashboard</div>
+
+        <hr style="border:none;height:1px;background:linear-gradient(90deg,transparent,#eee,transparent);margin:12px 0" />
+
+        <div style="display:flex;gap:8px;flex-direction:column">
+          <button class="btn" id="newOrderBtn"><i class="fa fa-bag-shopping"></i> New Order (demo)</button>
+          <button class="link" id="profileBtn">View Profile</button>
+        </div>
+      </aside>
+
+      <!-- MAIN -->
+      <main>
+        <div class="topbar">
+          <div class="greeting">
+            <div class="avatar" id="avatar">U</div>
+            <div>
+              <div id="greetingText" style="font-weight:800;font-size:16px">Ku soo dhowow!</div>
+              <div id="greetingSub" class="muted">Fur account ama isdiiwaangeli</div>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="muted" id="lastSeen">Last visit: —</div>
+            <button class="btn" id="openDashboardBtn"><i class="fa fa-chart-line"></i> Open Dashboard</button>
+          </div>
+        </div>
+
+        <!-- quick stats -->
+        <div class="cards">
+          <div class="card">
+            <div class="k">Orders</div>
+            <div class="v" id="statOrders">0</div>
+            <div class="small">Recent orders placed</div>
+          </div>
+          <div class="card">
+            <div class="k">Wishlist</div>
+            <div class="v" id="statWishlist">0</div>
+            <div class="small">Items you liked</div>
+          </div>
+          <div class="card">
+            <div class="k">Saved</div>
+            <div class="v" id="statSaved">0</div>
+            <div class="small">Saved for later</div>
+          </div>
+        </div>
+
+        <!-- dashboard grid -->
+        <div id="homeView" class="fade-in">
+          <h3 style="margin-top:0">Home — Alaabooyinka ugu fiican</h3>
+          <div id="productsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px"></div>
+        </div>
+
+        <div id="shopView" class="fade-in" style="display:none">
+          <h3 style="margin-top:0">Shop — Dhammaan Alaabooyinka</h3>
+          <div id="productsGridFull" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px"></div>
+        </div>
+
+        <div id="dashView" style="display:none">
+          <h3 style="margin-top:0">Dashboard</h3>
+          <div class="dashboard-grid">
+            <div>
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <div><div class="k">Your activity</div><div class="v" id="activityTotal">—</div></div>
+                  <div class="muted small">Hi, <span id="dashName">User</span></div>
+                </div>
+                <canvas id="activityChart" style="margin-top:12px;max-height:220px"></canvas>
+              </div>
+
+              <div style="margin-top:12px" class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <div><div class="k">Recent Orders</div></div>
+                  <div class="muted small">Last 30 days</div>
+                </div>
+                <div class="orders-list" id="ordersList" style="margin-top:12px"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="card">
+                <div class="k">Profile</div>
+                <div style="display:flex;gap:12px;align-items:center;margin-top:8px">
+                  <div style="width:64px;height:64px;border-radius:10px;background:linear-gradient(135deg,#ffd18a,#ff7ab6);display:flex;align-items:center;justify-content:center;font-weight:800">U</div>
+                  <div>
+                    <div id="profileName" style="font-weight:800">User</div>
+                    <div id="profileEmail" class="muted small">email@example.com</div>
+                    <div style="margin-top:8px"><button class="link" id="editProfileBtn">Edit</button></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card" style="margin-top:12px">
+                <div class="k">Wishlist</div>
+                <div id="wishListItems" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer>© 2025 Dukaanka Casriga — Demo. Ma jiro lacag dhab ah.</footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL (register/login/profile) -->
+  <div class="modal-bg" id="modalBg">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+<script>
+/* ===========================
+   Simple client-side "auth"
+   - Users stored in localStorage under 'users' (array of objects)
+   - currentUser stored under 'currentUser' (email)
+   This is demo-only: do NOT use for production.
+   =========================== */
+
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+const SAMPLE_PRODUCTS = [
+  { id:1, title:'Hydrating Serum', price:24.00, img:'https://images.unsplash.com/photo-1581578731233-8fcb7d1e2f49?q=80&w=800&auto=format&fit=crop' },
+  { id:2, title:'Vitamin C Cream', price:18.50, img:'https://images.unsplash.com/photo-1592878908123-2d28b3f8a3c2?q=80&w=800&auto=format&fit=crop' },
+  { id:3, title:'Matte Lipstick', price:9.99, img:'https://images.unsplash.com/photo-1549832315-6f77f11b3a7a?q=80&w=800&auto=format&fit=crop' },
+  { id:4, title:'Silk Face Mask', price:12.00, img:'https://images.unsplash.com/photo-1600180758890-8f0dfcc6f3a1?q=80&w=800&auto=format&fit=crop' },
+  { id:5, title:'SPF 50 Sunscreen', price:14.75, img:'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?q=80&w=800&auto=format&fit=crop' },
+  { id:6, title:'Travel Pouch', price:19.00, img:'https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=800&auto=format&fit=crop' }
+];
+
+/* ---------- Storage helpers ---------- */
+function getUsers(){ return JSON.parse(localStorage.getItem('users')||'[]'); }
+function saveUsers(u){ localStorage.setItem('users', JSON.stringify(u)); }
+function setCurrentUser(email){ localStorage.setItem('currentUser', email); }
+function getCurrentUser(){ return localStorage.getItem('currentUser'); }
+function clearCurrentUser(){ localStorage.removeItem('currentUser'); }
+
+/* ---------- UI render ---------- */
+function renderProductsGrid(){
+  const grid = $('#productsGrid');
+  grid.innerHTML = '';
+  SAMPLE_PRODUCTS.slice(0,4).forEach(p=>{
+    const el = document.createElement('div'); el.className='card';
+    el.innerHTML = `
+      <img src="${p.img}" alt="${p.title}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+        <div><strong>${p.title}</strong><div class="small">${p.price.toFixed(2)}$</div></div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <button class="btn addCart" data-id="${p.id}"><i class="fa fa-cart-plus"></i></button>
+          <button class="link addWish" data-id="${p.id}"><i class="fa fa-heart"></i></button>
+        </div>
+      </div>
+    `;
+    grid.appendChild(el);
+  });
+}
+
+function renderProductsGridFull(){
+  const grid = $('#productsGridFull');
+  grid.innerHTML = '';
+  SAMPLE_PRODUCTS.forEach(p=>{
+    const el = document.createElement('div'); el.className='card';
+    el.innerHTML = `
+      <img src="${p.img}" alt="${p.title}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+        <div><strong>${p.title}</strong><div class="small">${p.price.toFixed(2)}$</div></div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <button class="btn addCart" data-id="${p.id}"><i class="fa fa-cart-plus"></i> Add</button>
+          <button class="link addWish" data-id="${p.id}"><i class="fa fa-heart"></i></button>
+        </div>
+      </div>
+    `;
+    grid.appendChild(el);
+  });
+}
+
+function updateHeaderForUser(){
+  const current = getCurrentUser();
+  const sideEmail = $('#sideEmail');
+  const avatar = $('#avatar');
+  const greetingText = $('#greetingText');
+  const greetingSub = $('#greetingSub');
+  const signOutBtn = $('#signOutBtn');
+  const authBtn = $('#authBtn');
+
+  if(current){
+    const user = getUsers().find(u=>u.email===current);
+    sideEmail.textContent = user.email;
+    avatar.textContent = user.name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+    greetingText.textContent = `Asalaamu caleykum, ${user.name.split(' ')[0]}!`;
+    greetingSub.textContent = 'Ku raaxayso dukaankeenna — waxaad si fudud u maamuli kartaa dashboard-kaaga.';
+    signOutBtn.style.display = 'inline-block';
+    authBtn.style.display = 'inline-block';
+  }else{
+    sideEmail.textContent = 'Ku gal ama iska diiwaangeli';
+    avatar.textContent = 'U';
+    greetingText.textContent = 'Ku soo dhowow!';
+    greetingSub.textContent = 'Fadlan gal si aad u isticmaasho dashboard-ka iyo in aad dalbato.';
+    signOutBtn.style.display = 'none';
+  }
+}
+
+/* ---------- Simple "user data" (orders, wishlist) ---------- */
+function getUserData(email){
+  let store = JSON.parse(localStorage.getItem('userData')||'{}');
+  if(!store[email]) store[email] = { orders: [], wishlist: [] };
+  return store[email];
+}
+function saveUserData(email, data){
+  let store = JSON.parse(localStorage.getItem('userData')||'{}');
+  store[email] = data;
+  localStorage.setItem('userData', JSON.stringify(store));
+}
+
+/* ---------- Dashboard rendering ---------- */
+let activityChart = null;
+function openDashboard(){
+  showView('dash');
+  const current = getCurrentUser();
+  if(!current) return;
+
+  const user = getUsers().find(u=>u.email===current);
+  $('#dashName').textContent = user.name.split(' ')[0];
+  $('#profileName').textContent = user.name;
+  $('#profileEmail').textContent = user.email;
+
+  const data = getUserData(current);
+  $('#statOrders').textContent = data.orders.length;
+  $('#statWishlist').textContent = data.wishlist.length;
+  $('#statSaved').textContent = 0;
+
+  // recent orders list
+  const ordersList = $('#ordersList'); ordersList.innerHTML = '';
+  const recent = data.orders.slice().reverse().slice(0,6);
+  if(recent.length===0) ordersList.innerHTML = `<div class="muted">Ma jiro amar cusub.</div>`;
+  recent.forEach(o=>{
+    const el = document.createElement('div'); el.className='order';
+    el.innerHTML = `<div><strong>${o.title}</strong><div class="small">Order #${o.id} · ${o.date}</div></div><div class="v">${o.total.toFixed(2)}$</div>`;
+    ordersList.appendChild(el);
+  });
+
+  // chart: activity in last 7 days (demo random if none)
+  const labels = [];
+  const points = [];
+  for(let i=6;i>=0;i--){
+    const d = new Date(); d.setDate(d.getDate()-i);
+    labels.push(d.toLocaleDateString());
+    // count orders on that date
+    const count = data.orders.filter(o=>{
+      const od = new Date(o.date);
+      return od.toDateString() === d.toDateString();
+    }).length;
+    points.push(count);
+  }
+
+  const ctx = document.getElementById('activityChart').getContext('2d');
+  if(activityChart) activityChart.destroy();
+  activityChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: [{ label: 'Orders', data: points, tension: 0.35, fill: true, backgroundColor: 'rgba(14,165,164,0.12)', borderColor: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#0ea5a4' }] },
+    options: { plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,precision:0}} }
+  });
+
+  // activity total
+  $('#activityTotal').textContent = data.orders.length + ' orders';
+  // wishlist items
+  const wishWrap = $('#wishListItems'); wishWrap.innerHTML='';
+  if(data.wishlist.length===0) wishWrap.innerHTML = '<div class="muted">Wishlist-ka waa madhan yahay</div>';
+  data.wishlist.forEach(id=>{
+    const p = SAMPLE_PRODUCTS.find(x=>x.id===id);
+    if(!p) return;
+    const node = document.createElement('div'); node.style.display='flex'; node.style.justifyContent='space-between';
+    node.innerHTML = `<div><strong>${p.title}</strong><div class="small">${p.price}$</div></div><div><button class="link removeWish" data-id="${p.id}">Remove</button></div>`;
+    wishWrap.appendChild(node);
+  });
+}
+
+/* ---------- Views / navigation ---------- */
+function showView(view){
+  // views: home, shop, dash
+  $('#homeView').style.display = view==='home' ? '' : 'none';
+  $('#shopView').style.display = view==='shop' ? '' : 'none';
+  $('#dashView').style.display = view==='dash' ? '' : 'none';
+
+  // nav active
+  $('#navHome').classList.toggle('active', view==='home');
+  $('#navShop').classList.toggle('active', view==='shop');
+  $('#navDash').classList.toggle('active', view==='dash');
+
+  // update last seen
+  $('#lastSeen').textContent = 'Last visit: ' + (new Date()).toLocaleString();
+}
+
+/* ---------- Modal helpers ---------- */
+function openModal(html){
+  $('#modalContent').innerHTML = html;
+  $('#modalBg').style.display = 'flex';
+}
+function closeModal(){ $('#modalBg').style.display = 'none'; }
+
+/* ---------- Auth: register & login ---------- */
+function openAuthModal(){ // shows tabs: login / register
+  openModal(`
+    <h3 style="margin-top:0">Account</h3>
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <button id="tabLogin" class="btn">Login</button>
+      <button id="tabRegister" class="link">Register</button>
+    </div>
+    <div id="authArea"></div>
+  `);
+  // set login form
+  $('#tabLogin').addEventListener('click', ()=>renderLogin());
+  $('#tabRegister').addEventListener('click', ()=>renderRegister());
+  renderLogin();
+}
+
+function renderRegister(){
+  $('#authArea').innerHTML = `
+    <form id="regForm">
+      <label>Full name<input name="name" required /></label>
+      <label>Email<input name="email" type="email" required /></label>
+      <label>Password<input name="password" type="password" required minlength="6" /></label>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn" type="submit">Create account</button>
+        <button type="button" class="link" id="toLogin">Have account? Login</button>
+      </div>
+    </form>
+  `;
+  $('#toLogin').addEventListener('click', ()=>renderLogin());
+  $('#regForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const fm = new FormData(e.target);
+    const name = fm.get('name').trim();
+    const email = fm.get('email').trim().toLowerCase();
+    const password = fm.get('password');
+    const users = getUsers();
+    if(users.some(u=>u.email===email)){ alert('Email horey ayaa looga diiwaan galiyay'); return; }
+    users.push({ name, email, password });
+    saveUsers(users);
+    // initialize user data
+    saveUserData(email, { orders:[], wishlist:[] });
+    setCurrentUser(email);
+    updateHeaderForUser();
+    closeModal();
+    // redirect to home and then show dashboard after short delay
+    showView('home');
+    setTimeout(()=>{ openDashboard(); }, 600);
+  });
+}
+
+function renderLogin(){
+  $('#authArea').innerHTML = `
+    <form id="loginForm">
+      <label>Email<input name="email" type="email" required /></label>
+      <label>Password<input name="password" type="password" required /></label>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn" type="submit">Login</button>
+        <button type="button" class="link" id="toRegister">Create account</button>
+      </div>
+    </form>
+  `;
+  $('#toRegister').addEventListener('click', ()=>renderRegister());
+  $('#loginForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const fm = new FormData(e.target);
+    const email = fm.get('email').trim().toLowerCase();
+    const password = fm.get('password');
+    const users = getUsers();
+    const user = users.find(u=>u.email===email && u.password===password);
+    if(!user){ alert('Email ama password khalad ah'); return; }
+    setCurrentUser(email);
+    updateHeaderForUser();
+    closeModal();
+    // redirect to home view and auto-open dashboard
+    showView('home');
+    setTimeout(()=>{ openDashboard(); }, 400);
+  });
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click', (e)=>{
+  // top controls
+  if(e.target.closest('#authBtn')) openAuthModal();
+  if(e.target.closest('#themeToggle')){
+    const root = document.documentElement;
+    if(root.getAttribute('data-theme')==='dark') root.removeAttribute('data-theme'); else root.setAttribute('data-theme','dark');
+  }
+  if(e.target.closest('#navHome')) showView('home');
+  if(e.target.closest('#navShop')) showView('shop');
+  if(e.target.closest('#navDash')) {
+    const cur = getCurrentUser();
+    if(!cur){ openAuthModal(); } else openDashboard();
+  }
+  if(e.target.closest('#openDashboardBtn')){
+    const cur = getCurrentUser();
+    if(!cur){ openAuthModal(); } else openDashboard();
+  }
+  if(e.target.closest('#signOutBtn')){
+    clearCurrentUser();
+    updateHeaderForUser();
+    showView('home');
+    alert('Waxaad ka baxday account-ka (demo).');
+  }
+  if(e.target.closest('#newOrderBtn')){
+    const cur = getCurrentUser();
+    if(!cur){ openAuthModal(); return; }
+    // create demo order
+    const data = getUserData(cur);
+    const id = Math.floor(Math.random()*900000)+100000;
+    const item = SAMPLE_PRODUCTS[Math.floor(Math.random()*SAMPLE_PRODUCTS.length)];
+    const order = { id, title: item.title, total: item.price, date: (new Date()).toISOString() };
+    data.orders.push(order);
+    saveUserData(cur, data);
+    alert('Order placed (demo).');
+    updateHeaderForUser();
+  }
+
+  // product actions
+  if(e.target.closest('.addCart')){
+    alert('Alaabta ayaa lagu daray cart (demo).');
+    // optionally track into user data as an order later
+  }
+  if(e.target.closest('.addWish')){
+    const cur = getCurrentUser();
+    if(!cur){ openAuthModal(); return; }
+    const id = Number(e.target.closest('.addWish').dataset.id);
+    const data = getUserData(cur);
+    if(!data.wishlist.includes(id)) data.wishlist.push(id);
+    saveUserData(cur, data);
+    alert('Ku darsaday wishlist (demo).');
+    updateHeaderForUser();
+  }
+  if(e.target.closest('.removeWish')){
+    const cur = getCurrentUser(); if(!cur) return;
+    const id = Number(e.target.closest('.removeWish').dataset.id);
+    const data = getUserData(cur);
+    data.wishlist = data.wishlist.filter(x=>x!==id);
+    saveUserData(cur, data);
+    openDashboard();
+  }
+
+  if(e.target.closest('#profileBtn')){
+    const cur = getCurrentUser();
+    if(!cur){ openAuthModal(); return; }
+    const user = getUsers().find(u=>u.email===cur);
+    openModal(`
+      <h3 style="margin-top:0">Profile</h3>
+      <form id="editProfile">
+        <label>Full name<input name="name" value="${user.name}" required/></label>
+        <label>Email<input name="email" value="${user.email}" type="email" required/></label>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button class="btn" type="submit">Save</button>
+          <button type="button" class="link" id="closeProfile">Cancel</button>
+        </div>
+      </form>
+    `);
+    $('#closeProfile').addEventListener('click', closeModal);
+    $('#editProfile').addEventListener('submit', e=>{
+      e.preventDefault();
+      const fm = new FormData(e.target);
+      const name = fm.get('name').trim(), email = fm.get('email').trim().toLowerCase();
+      let users = getUsers();
+      const current = getCurrentUser();
+      users = users.map(u => {
+        if(u.email === current){
+          u.name = name; u.email = email;
+        }
+        return u;
+      });
+      saveUsers(users);
+      setCurrentUser(email);
+      updateHeaderForUser();
+      closeModal();
+      alert('Profile updated (demo).');
+    });
+  }
+
+  // modal background click to close
+  if(e.target.id === 'modalBg') closeModal();
+});
+
+/* ---------- Initialization ---------- */
+function init(){
+  renderProductsGrid();
+  renderProductsGridFull();
+  updateHeaderForUser();
+  showView('home');
+
+  // wire auth button display
+  $('#authBtn').addEventListener('click', openAuthModal);
+  $('#modalBg').addEventListener('click', (e)=>{ if(e.target.id==='modalBg') closeModal(); });
+
+  // wire product list buttons (delegation)
+  document.body.addEventListener('click', function(ev){
+    const t = ev.target;
+    // Open dashboard when user logs in (from setCurrentUser actions)
+  });
+
+  // small: update counters from user data if logged in
+  const cur = getCurrentUser();
+  if(cur){
+    const data = getUserData(cur);
+    $('#wishCount').textContent = data.wishlist.length;
+    $('#cartCount').textContent = 0;
+  }
+
+  // signOut btn
+  $('#signOutBtn').addEventListener('click', ()=>{
+    clearCurrentUser();
+    updateHeaderForUser();
+    showView('home');
+  });
+
+  // edit profile btn
+  $('#editProfileBtn').addEventListener('click', ()=>{
+    $('#profileBtn').click();
+  });
+
+  // quick actions
+  $('#navDash').addEventListener('click', ()=>{ const cur2 = getCurrentUser(); if(!cur2) openAuthModal(); else openDashboard(); });
+  $('#navShop').addEventListener('click', ()=>showView('shop'));
+  $('#navHome').addEventListener('click', ()=>showView('home'));
+}
+
+init();
+</script>
+</body>
+</html>
